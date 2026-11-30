@@ -1,0 +1,26 @@
+    #continue-btn { background: #286a9c; box-shadow: 0 4px #174466; }
+    #continue-btn[hidden] { display: none; }
+
+    #touch-controls {
+      position: absolute;
+      z-index: 3;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    #touch-controls button {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border-radius: 50%;
+      background: #171a2b88;
+      box-shadow: none;
+      font-size: 24px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+    }
