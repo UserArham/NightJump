@@ -1,0 +1,9 @@
+ @media (hover: hover) and (pointer: fine) {
+      #touch-controls { display: none; }
+    }
+
+    @media (max-width: 360px) {
+      #world-panel { transform: scale(.9); transform-origin: top left; }
+      #height-display, #zone-badge, #mode-badge { font-size: 11px; padding: 4px 7px; }
+      #display-modes button { width: 86px; font-size: 9px; }
+    }
