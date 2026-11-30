@@ -1,0 +1,19 @@
+
+    #back-button {
+      position: absolute;
+      z-index: 8;
+      top: 10px;
+      left: 10px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: none;
+      place-items: center;
+      border: 1px solid #ffffff50;
+      border-radius: 50%;
+      background: #090d20e8;
+      color: white;
+      box-shadow: none;
+      font-size: 23px;
+      line-height: 1;
+    }
