@@ -3,63 +3,607 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TCMs Jump</title>
+  <meta name="theme-color" content="#090d20" />
+  <title>NightJump</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; overflow: hidden; background: #111322; color: white; font-family: system-ui, sans-serif; }
-    #game-container { position: relative; width: min(420px, calc(100vw - 20px), calc((100dvh - 20px) * 0.6)); aspect-ratio: 3 / 5; overflow: hidden; border: 4px solid #38b764; border-radius: 12px; background: #bdeaff; box-shadow: 0 12px 35px #0009; }
-    canvas { display: block; width: 100%; height: 100%; }
-    #hud { position: absolute; inset: 12px 14px auto; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; pointer-events: none; }
-    #height-display, #zone-badge { padding: 5px 10px; border-radius: 20px; background: #171a2bce; color: white; font-size: 14px; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #090d20;
+      color: white;
+      font-family: system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: relative;
+      width: min(420px, calc(100vw - 20px), calc((100dvh - 20px) * 9 / 16));
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      border: 4px solid #38b764;
+      border-radius: 12px;
+      background: #080d20;
+      box-shadow: 0 12px 35px #0009;
+    }
+
+    #game-container.widescreen {
+      width: min(1200px, calc(100vw - 20px), calc((100dvh - 20px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+    }
+
+    #game-container.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      /* Let the fixed element stretch exactly between all four viewport edges. */
+      width: auto;
+      height: auto;
+      min-width: 0;
+      min-height: 0;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hud {
+      position: absolute;
+      inset: 10px 12px auto;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      font-weight: 800;
+    }
+
+    #hud-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+    #height-display, #zone-badge, #mode-badge {
+      padding: 5px 9px;
+      border: 1px solid #ffffff25;
+      border-radius: 20px;
+      background: #090d20dc;
+      color: white;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
     #zone-badge { color: #ffcd75; text-align: right; }
-    #overlay { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 24px; background: #141728e8; text-align: center; }
+    #mode-badge { color: #a9dfff; }
+
+    #back-button {
+      position: absolute;
+      z-index: 8;
+      top: 10px;
+      left: 10px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: none;
+      place-items: center;
+      border: 1px solid #ffffff50;
+      border-radius: 50%;
+      background: #090d20e8;
+      color: white;
+      box-shadow: none;
+      font-size: 23px;
+      line-height: 1;
+    }
+
+    #game-container.playing #back-button { display: grid; }
+    #game-container.playing #hud { left: 54px; }
+
+    #world-panel {
+      position: absolute;
+      z-index: 6;
+      top: 52px;
+      left: 10px;
+      width: 166px;
+      max-height: calc(100% - 120px);
+      overflow-y: auto;
+      padding: 9px;
+      border: 1px solid #ffffff35;
+      border-radius: 10px;
+      background: #090d20e8;
+      box-shadow: 0 5px 18px #0006;
+      backdrop-filter: blur(6px);
+      scrollbar-width: thin;
+    }
+
+    #world-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 6px;
+      color: #a9dfff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    #world-name { color: #ffcf79; font-size: 11px; letter-spacing: .4px; }
+
+    #world-switch {
+      width: 100%;
+      min-height: 30px;
+      padding: 6px 8px;
+      border: 1px solid #65c9ff70;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #174b78, #332c70);
+      color: white;
+      box-shadow: none;
+      font: 700 11px system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    #level-heading {
+      margin: 10px 0 5px;
+      color: #a9dfff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    #level-list { display: grid; gap: 4px; }
+
+    .level {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      width: 100%;
+      min-height: 27px;
+      padding: 5px 7px;
+      border: 1px solid #ffffff18;
+      border-radius: 6px;
+      background: #222b43e8;
+      color: #d4ddec;
+      box-shadow: none;
+      font: 700 10px system-ui, sans-serif;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .level:hover:not(:disabled) { border-color: #70dba0; background: #2b4050; }
+    .level.selected { border-color: #55db83; background: #174c37; color: #c5ffdb; }
+    .level.completed { border-color: #39d98a70; background: #105333e8; color: #9dffc4; }
+    .level:disabled { opacity: .48; cursor: not-allowed; }
+    .level-status { color: #ffd66e; font-size: 12px; }
+
+    #infinite-mode-button {
+      width: 100%;
+      min-height: 31px;
+      margin-top: 8px;
+      padding: 6px 8px;
+      border: 1px solid #b98cff80;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #493078, #252b69);
+      color: white;
+      box-shadow: none;
+      font: 800 11px system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    #infinite-mode-button.active { border-color: #e0c6ff; background: #6342a0; }
+
+    #display-modes {
+      position: absolute;
+      z-index: 7;
+      top: 52px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    #display-modes button {
+      width: 100px;
+      min-height: 28px;
+      padding: 5px 7px;
+      border: 1px solid #ffffff35;
+      border-radius: 6px;
+      background: #101a35e8;
+      color: white;
+      box-shadow: none;
+      font: bold 10px system-ui, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #display-modes button.active { border-color: #55db83; background: #237b49; }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 13px;
+      padding: 24px;
+      background: #10162be8;
+      text-align: center;
+    }
+
     #overlay.hidden { display: none; }
-    h1 { margin: 0; color: #55db83; font-size: clamp(26px, 8vw, 40px); text-shadow: 0 3px #144424; }
-    p { margin: 0; color: #d8e2ee; line-height: 1.5; font-size: 14px; }
-    button { border: 0; border-radius: 8px; padding: 12px 28px; background: #38b764; color: white; box-shadow: 0 4px #257a42; font: bold 18px system-ui, sans-serif; cursor: pointer; }
-    button:active { transform: translateY(3px); box-shadow: 0 1px #257a42; }
-    #touch-controls { position: absolute; z-index: 3; bottom: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
-    #touch-controls button { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #171a2b88; box-shadow: none; font-size: 24px; pointer-events: auto; touch-action: none; user-select: none; }
-    @media (hover: hover) and (pointer: fine) { #touch-controls { display: none; } }
+    #overlay-title { margin: 0; color: #55db83; font-size: clamp(27px, 8vw, 42px); text-shadow: 0 3px #144424; }
+    #overlay-title.trophy-title { color: #ffdc75; text-shadow: 0 3px #704e16; }
+    #overlay-message { max-width: 440px; margin: 0; color: #d8e2ee; line-height: 1.5; font-size: 14px; }
+    #save-status { margin: 0; color: #a9b8cb; line-height: 1.4; font-size: 12px; }
+
+    .overlay-action {
+      min-width: 176px;
+      padding: 11px 22px;
+      border: 0;
+      border-radius: 8px;
+      background: #38b764;
+      color: white;
+      box-shadow: 0 4px #257a42;
+      font: bold 16px system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    #continue-btn { background: #286a9c; box-shadow: 0 4px #174466; }
+    #continue-btn[hidden] { display: none; }
+
+    #touch-controls {
+      position: absolute;
+      z-index: 3;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    #touch-controls button {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border-radius: 50%;
+      background: #171a2b88;
+      box-shadow: none;
+      font-size: 24px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      #touch-controls { display: none; }
+    }
+
+    @media (max-width: 360px) {
+      #world-panel { transform: scale(.9); transform-origin: top left; }
+      #height-display, #zone-badge, #mode-badge { font-size: 11px; padding: 4px 7px; }
+      #display-modes button { width: 86px; font-size: 9px; }
+    }
+
+    #game-container.fullscreen #world-panel { top: 55px; }
+    #game-container.fullscreen #display-modes { top: 55px; right: 15px; }
   </style>
 </head>
 <body>
   <div id="game-container">
-    <canvas id="gameCanvas" width="420" height="700" aria-label="TCMs Jump game"></canvas>
-    <div id="hud"><span id="height-display">0 m</span><span id="zone-badge">Ground</span></div>
+    <canvas id="gameCanvas" width="420" height="700" aria-label="NightJump game"></canvas>
+
+    <div id="hud">
+      <div id="hud-left">
+        <span id="height-display">0 m</span>
+        <span id="mode-badge">LEVEL 1</span>
+      </div>
+      <span id="zone-badge">Ground</span>
+    </div>
+
+    <button id="back-button" type="button" aria-label="Back to level selection" title="Back to levels">←</button>
+
+    <section id="world-panel" aria-label="World and level selection">
+      <div id="world-heading">
+        <span>WORLD</span>
+        <span id="world-name">TOKYO</span>
+      </div>
+      <button id="world-switch" type="button">Switch to Seoul</button>
+      <div id="level-heading">LEVELS · EARN TROPHIES</div>
+      <div id="level-list">
+        <button class="level" type="button" data-level-index="0"><span>Reach 100m</span><span class="level-status"></span></button>
+        <button class="level" type="button" data-level-index="1"><span>Reach 200m</span><span class="level-status"></span></button>
+        <button class="level" type="button" data-level-index="2"><span>Reach 500m</span><span class="level-status"></span></button>
+        <button class="level" type="button" data-level-index="3"><span>Reach 1000m</span><span class="level-status"></span></button>
+        <button class="level" type="button" data-level-index="4"><span>Reach 7000m</span><span class="level-status"></span></button>
+        <button class="level" type="button" data-level-index="5"><span>Reach 20000m</span><span class="level-status"></span></button>
+      </div>
+      <button id="infinite-mode-button" type="button">∞ Infinite Mode</button>
+    </section>
+
+    <div id="display-modes" aria-label="Display modes">
+      <button type="button" id="arcade-mode" class="active" aria-pressed="true">Arcade 9:16</button>
+      <button type="button" id="widescreen-mode" aria-pressed="false">Widescreen 16:9</button>
+      <button type="button" id="fullscreen-mode" aria-pressed="false">Fullscreen</button>
+    </div>
+
     <div id="touch-controls" aria-label="Movement controls">
       <button type="button" id="left-btn" aria-label="Move left">◀</button>
       <button type="button" id="right-btn" aria-label="Move right">▶</button>
     </div>
+
     <div id="overlay">
-      <h1>TCMs Jump</h1>
-      <p>Climb as high as you can!<br />Move with A / D, the arrow keys, or the touch buttons.<br />The screen wraps around, and falling isn't the end.</p>
+      <h1 id="overlay-title">NightJump</h1>
+      <p id="overlay-message">Climb as high as you can!<br>Choose a level on the left, or play Infinite Mode.<br>Move with A / D, the arrow keys, or the touch buttons.</p>
       <p id="save-status" role="status">Loading saved progress…</p>
-      <button id="start-btn" type="button" disabled>Play Now</button>
+      <button id="start-btn" class="overlay-action" type="button" disabled>Play Level 1</button>
+      <button id="continue-btn" class="overlay-action" type="button" hidden>Continue Saved Run</button>
     </div>
   </div>
+
   <script>
+    /* =========================================================
+       ELEMENTS AND CONSTANTS
+    ========================================================= */
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    const gameContainer = document.getElementById('game-container');
     const heightDisplay = document.getElementById('height-display');
     const zoneBadge = document.getElementById('zone-badge');
+    const modeBadge = document.getElementById('mode-badge');
     const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayMessage = document.getElementById('overlay-message');
     const startButton = document.getElementById('start-btn');
+    const continueButton = document.getElementById('continue-btn');
     const saveStatus = document.getElementById('save-status');
-    const WIDTH = canvas.width, HEIGHT = canvas.height;
-    const PIXELS_PER_METER = 10, LAYER_HEIGHT = 110;
-    const END_METERS = 100000000;
-    const GRAVITY = 0.36, JUMP = 10.5;
-    const keys = { left: false, right: false };
-    const player = { x: 192, altitude: 0, w: 36, h: 40, vx: 0, vy: JUMP, facing: 1, power: null, timer: 0 };
-    let running = false, ending = false, endingTime = 0, cameraBottom = 0;
-    let maxAltitude = 0, layers = new Map(), particles = [], frame = 0;
-    let saveDB = null, savedGame = null;
+    const worldSwitchButton = document.getElementById('world-switch');
+    const worldNameDisplay = document.getElementById('world-name');
+    const infiniteButton = document.getElementById('infinite-mode-button');
+    const backButton = document.getElementById('back-button');
+    const arcadeButton = document.getElementById('arcade-mode');
+    const widescreenButton = document.getElementById('widescreen-mode');
+    const fullscreenButton = document.getElementById('fullscreen-mode');
+    const levelButtons = [...document.querySelectorAll('.level')];
 
+    const BASE_WIDTH = 420;
+    const HEIGHT = 700;
+    const PIXELS_PER_METER = 10;
+    const LAYER_HEIGHT = 110;
+    const END_METERS = 100000000;
+    const GRAVITY = 0.36;
+    const JUMP = 10.5;
+    const LEVELS = [100, 200, 500, 1000, 7000, 20000];
+
+    let WIDTH = BASE_WIDTH;
+    const keys = { left: false, right: false };
+
+    const player = {
+      x: 192, altitude: 0, w: 36, h: 40,
+      vx: 0, vy: JUMP, facing: 1, power: null, timer: 0
+    };
+
+    let running = false;
+    let cameraBottom = 0;
+    let maxAltitude = 0;
+    let layers = new Map();
+    let particles = [];
+    let frame = 0;
+    let currentWorld = 'Tokyo';
+    let displayMode = 'arcade';
+
+    let gameMode = 'level'; // 'level' or 'infinite'
+    let selectedLevelIndex = 0;
+    let completedLevels = Array(LEVELS.length).fill(false);
+    let savedDB = null;
+    let savedRun = null;
+    let completionTimer = null;
+    let pendingNextLevel = null;
+    let startButtonAction = 'level';
+    let animationFrameId = null;
+
+    /* =========================================================
+       DISPLAY MODES
+    ========================================================= */
+    function updateDisplayModeUI() {
+      const modes = [
+        [arcadeButton, 'arcade'],
+        [widescreenButton, 'widescreen'],
+        [fullscreenButton, 'fullscreen']
+      ];
+      for (const [button, mode] of modes) {
+        const active = displayMode === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      }
+    }
+
+    function scaleWorldCoordinates(fromWidth, toWidth) {
+      if (!Number.isFinite(fromWidth) || fromWidth <= 0 || !Number.isFinite(toWidth) || toWidth <= 0) return;
+      const ratio = toWidth / fromWidth;
+      if (Math.abs(ratio - 1) < 0.0001) return;
+      // Scale positions, not velocities or sprite dimensions. Scaling velocities
+      // made movement accelerate dramatically when entering a wide viewport.
+      player.x *= ratio;
+      for (const group of layers.values()) {
+        for (const platform of group) {
+          platform.x *= ratio;
+        }
+      }
+      for (const particle of particles) particle.x *= ratio;
+    }
+
+    function resizeGameCanvas() {
+      // Measure the canvas itself, not the outer container: the latter includes
+      // borders in Arcade/Widescreen but not in Fullscreen.
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const scale = rect.height / HEIGHT;
+      const newWidth = rect.width / scale;
+      if (!Number.isFinite(newWidth) || newWidth <= 0) return;
+
+      // Keep the existing scene proportionally positioned when the viewport changes.
+      scaleWorldCoordinates(WIDTH, newWidth);
+      WIDTH = newWidth;
+
+      const ground = layers.get(0);
+      if (ground && ground.length) {
+        ground[0].x = 0;
+        ground[0].w = WIDTH;
+      }
+
+      const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      const pixelWidth = Math.max(1, Math.round(rect.width * dpr));
+      const pixelHeight = Math.max(1, Math.round(rect.height * dpr));
+
+      // Assigning canvas dimensions clears its bitmap and resets its context state.
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      draw();
+    }
+
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      gameContainer.classList.remove('widescreen', 'fullscreen');
+      if (mode === 'widescreen') gameContainer.classList.add('widescreen');
+      if (mode === 'fullscreen') gameContainer.classList.add('fullscreen');
+      updateDisplayModeUI();
+      requestAnimationFrame(() => {
+        resizeGameCanvas();
+        // Save after WIDTH and the scene coordinates match the new viewport.
+        saveProgress();
+      });
+    }
+
+    function chooseDisplayMode(mode) {
+      if (mode !== 'fullscreen' && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      setDisplayMode(mode);
+    }
+
+    arcadeButton.addEventListener('click', () => chooseDisplayMode('arcade'));
+    widescreenButton.addEventListener('click', () => chooseDisplayMode('widescreen'));
+    fullscreenButton.addEventListener('click', async () => {
+      try {
+        // Request fullscreen directly from the click gesture, then measure the
+        // real fullscreen viewport after the browser has switched layouts.
+        if (!document.fullscreenElement && gameContainer.requestFullscreen) {
+          await gameContainer.requestFullscreen();
+        }
+      } catch (error) {
+        console.warn('Fullscreen API unavailable; using viewport-fit mode:', error);
+      }
+      setDisplayMode('fullscreen');
+      requestAnimationFrame(resizeGameCanvas);
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === gameContainer) {
+        setDisplayMode('fullscreen');
+      } else if (!document.fullscreenElement && displayMode === 'fullscreen') {
+        setDisplayMode('arcade');
+      }
+    });
+
+    window.addEventListener('resize', resizeGameCanvas);
+    if ('ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(resizeGameCanvas);
+      resizeObserver.observe(gameContainer);
+    }
+
+    /* =========================================================
+       WORLD AND LEVEL SELECTION
+    ========================================================= */
+    function updateWorldUI() {
+      worldNameDisplay.textContent = currentWorld.toUpperCase();
+      worldSwitchButton.textContent = currentWorld === 'Tokyo' ? 'Switch to Seoul' : 'Switch to Tokyo';
+    }
+
+    function switchWorld() {
+      currentWorld = currentWorld === 'Tokyo' ? 'Seoul' : 'Tokyo';
+      updateWorldUI();
+      draw();
+      saveProgress();
+    }
+    worldSwitchButton.addEventListener('click', switchWorld);
+
+    function getHighestUnlockedIndex() {
+      let highest = 0;
+      for (let i = 0; i < completedLevels.length; i++) {
+        if (completedLevels[i]) highest = Math.min(i + 1, LEVELS.length - 1);
+        else break;
+      }
+      return highest;
+    }
+
+    function updateLevels() {
+      const highestUnlocked = getHighestUnlockedIndex();
+      levelButtons.forEach((button, index) => {
+        const completed = Boolean(completedLevels[index]);
+        const unlocked = index <= highestUnlocked;
+        const selected = gameMode === 'level' && selectedLevelIndex === index;
+        button.disabled = !unlocked;
+        button.classList.toggle('completed', completed);
+        button.classList.toggle('selected', selected);
+        const label = button.querySelector('span:first-child');
+        const status = button.querySelector('.level-status');
+        label.textContent = `Reach ${LEVELS[index]}m`;
+        status.textContent = completed ? '🏆' : unlocked ? '▶' : '🔒';
+        button.setAttribute('aria-label', `Level ${index + 1}: reach ${LEVELS[index]} meters${completed ? ', trophy earned' : unlocked ? ', unlocked' : ', locked'}`);
+      });
+      infiniteButton.classList.toggle('active', gameMode === 'infinite');
+    }
+
+    function cancelCompletionTimer() {
+      if (completionTimer !== null) {
+        clearTimeout(completionTimer);
+        completionTimer = null;
+      }
+      pendingNextLevel = null;
+    }
+
+    levelButtons.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        if (index > getHighestUnlockedIndex()) return;
+        startLevel(index);
+      });
+    });
+
+    infiniteButton.addEventListener('click', startInfiniteMode);
+
+    /* =========================================================
+       INDEXEDDB SAVE / LOAD
+    ========================================================= */
     function openSaveDB() {
       return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
         const request = indexedDB.open('tcms-jump', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('saves');
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains('saves')) {
+            request.result.createObjectStore('saves');
+          }
+        };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error('Database is blocked'));
@@ -68,21 +612,46 @@
 
     function readSave() {
       return new Promise((resolve, reject) => {
-        const request = saveDB.transaction('saves', 'readonly').objectStore('saves').get('progress');
+        const request = savedDB.transaction('saves', 'readonly').objectStore('saves').get('progress');
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
     }
 
+    function buildSaveData() {
+      return {
+        version: 2,
+        completedLevels: [...completedLevels],
+        selectedLevelIndex,
+        currentWorld,
+        gameMode,
+        displayMode,
+        run: running ? captureCurrentRun() : savedRun
+      };
+    }
+
+    function captureCurrentRun() {
+      return {
+        player: { ...player },
+        cameraBottom,
+        maxAltitude,
+        layers: Array.from(layers.entries()),
+        particles: particles.slice(-100),
+        frame,
+        worldWidth: WIDTH,
+        gameMode,
+        selectedLevelIndex
+      };
+    }
+
     function saveProgress() {
-      if (!running || !saveDB) return;
+      if (!savedDB) return;
       try {
-        const transaction = saveDB.transaction('saves', 'readwrite');
-        transaction.objectStore('saves').put({
-          version: 1, player: { ...player }, cameraBottom, maxAltitude,
-          layers: Array.from(layers.entries()), frame, ending, endingTime
-        }, 'progress');
-        transaction.onerror = () => { saveStatus.textContent = 'Could not save progress on this device.'; };
+        const tx = savedDB.transaction('saves', 'readwrite');
+        tx.objectStore('saves').put(buildSaveData(), 'progress');
+        tx.onerror = () => {
+          saveStatus.textContent = 'Could not save progress on this device.';
+        };
       } catch (error) {
         saveStatus.textContent = 'Could not save progress on this device.';
       }
@@ -90,28 +659,60 @@
 
     async function loadProgress() {
       try {
-        saveDB = await openSaveDB();
-        saveDB.onversionchange = () => { saveDB.close(); saveDB = null; };
+        savedDB = await openSaveDB();
+        savedDB.onversionchange = () => {
+          savedDB.close();
+          savedDB = null;
+        };
         const saved = await readSave();
-        if (saved && saved.version === 1 && saved.player && Array.isArray(saved.layers) &&
-            Number.isFinite(saved.player.altitude) && Number.isFinite(saved.cameraBottom) &&
-            Number.isFinite(saved.maxAltitude)) {
-          savedGame = saved;
-          startButton.textContent = 'Continue';
-          saveStatus.textContent = `Saved progress: ${formatAltitude(saved.maxAltitude)}`;
+        if (saved && Array.isArray(saved.completedLevels)) {
+          completedLevels = LEVELS.map((_, i) => Boolean(saved.completedLevels[i]));
+          selectedLevelIndex = Math.min(Math.max(0, Number(saved.selectedLevelIndex) || 0), LEVELS.length - 1);
+          currentWorld = saved.currentWorld === 'Seoul' ? 'Seoul' : 'Tokyo';
+          if (saved.run && saved.run.player && Array.isArray(saved.run.layers)) {
+            savedRun = saved.run;
+            continueButton.hidden = false;
+          }
+          saveStatus.textContent = `Trophies earned: ${completedLevels.filter(Boolean).length}/${LEVELS.length}`;
+        } else if (saved && saved.version === 1 && saved.player && Array.isArray(saved.layers)) {
+          // Compatibility with the earlier NightJump save format.
+          savedRun = {
+            player: saved.player,
+            cameraBottom: saved.cameraBottom || 0,
+            maxAltitude: saved.maxAltitude || 0,
+            layers: saved.layers,
+            particles: [],
+            frame: saved.frame || 0,
+            worldWidth: saved.worldWidth || BASE_WIDTH,
+            gameMode: 'infinite',
+            selectedLevelIndex: 0
+          };
+          currentWorld = saved.currentWorld === 'Seoul' ? 'Seoul' : 'Tokyo';
+          continueButton.hidden = false;
+          saveStatus.textContent = `Previous save found: ${formatAltitude(saved.maxAltitude || 0)}`;
         } else {
-          saveStatus.textContent = 'Progress saves automatically on this device.';
+          saveStatus.textContent = 'Trophies and progress save automatically on this device.';
         }
       } catch (error) {
-        saveDB = null;
+        savedDB = null;
         saveStatus.textContent = 'Saving is unavailable on this device.';
       }
       startButton.disabled = false;
+      startButtonAction = 'level';
+      startButton.textContent = `Play Level ${selectedLevelIndex + 1}`;
+      updateWorldUI();
+      updateLevels();
+      resizeGameCanvas();
     }
 
-    document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) saveProgress();
+    });
     window.addEventListener('pagehide', saveProgress);
 
+    /* =========================================================
+       ALTITUDE / ZONES
+    ========================================================= */
     function zoneAt(meters) {
       if (meters >= END_METERS) return 'The End';
       if (meters >= 10000000) return 'The Void';
@@ -127,22 +728,45 @@
       return `${Math.floor(meters)} m`;
     }
 
+    function updateModeBadge() {
+      modeBadge.textContent = gameMode === 'infinite' ? 'INFINITE' : `LEVEL ${selectedLevelIndex + 1} · ${LEVELS[selectedLevelIndex]}m`;
+    }
+
+    /* =========================================================
+       INPUT
+    ========================================================= */
     function setKey(event, pressed) {
-      if (event.code === 'ArrowLeft' || event.code === 'KeyA') { keys.left = pressed; event.preventDefault(); }
-      if (event.code === 'ArrowRight' || event.code === 'KeyD') { keys.right = pressed; event.preventDefault(); }
+      if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
+        keys.left = pressed;
+        event.preventDefault();
+      }
+      if (event.code === 'ArrowRight' || event.code === 'KeyD') {
+        keys.right = pressed;
+        event.preventDefault();
+      }
     }
     window.addEventListener('keydown', event => setKey(event, true));
     window.addEventListener('keyup', event => setKey(event, false));
-    window.addEventListener('blur', () => { keys.left = false; keys.right = false; });
+    window.addEventListener('blur', () => {
+      keys.left = false;
+      keys.right = false;
+    });
+
     for (const [id, direction] of [['left-btn', 'left'], ['right-btn', 'right']]) {
       const button = document.getElementById(id);
-      button.addEventListener('pointerdown', event => { event.preventDefault(); button.setPointerCapture(event.pointerId); keys[direction] = true; });
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        keys[direction] = true;
+      });
       button.addEventListener('pointerup', () => { keys[direction] = false; });
       button.addEventListener('pointercancel', () => { keys[direction] = false; });
       button.addEventListener('lostpointercapture', () => { keys[direction] = false; });
     }
-    startButton.addEventListener('click', startGame);
 
+    /* =========================================================
+       PLATFORM GENERATION
+    ========================================================= */
     function makePlatform(altitude, x, zone) {
       let type = 'normal';
       const roll = Math.random();
@@ -157,250 +781,669 @@
       const fake = zone === 'The Void' && Math.random() < 0.16;
       const itemRoll = Math.random();
       let item = null;
-      // One roll gives each available item its own unconditional spawn probability.
       if (itemRoll < 1 / 25) item = 'spring';
       else if (zone !== 'Ground' && itemRoll < 1 / 25 + 1 / 50) item = 'jetpack';
       else if ((zone === 'Space' || zone === 'The Void') && itemRoll < 1 / 25 + 1 / 50 + 1 / 100) item = 'rocket';
       const speed = type === 'slow_move' ? 1.4 : type === 'fast_move' ? 3.8 : 0;
-      return { altitude, x, w: 72, type, vx: glitched ? 0 : speed * (Math.random() < 0.5 ? -1 : 1), glitched, fake, item, itemX: 20, broken: false, crackTimer: 0 };
+      return {
+        altitude, x, w: 72, type,
+        vx: glitched ? 0 : speed * (Math.random() < 0.5 ? -1 : 1),
+        glitched, fake, item, itemX: 20,
+        broken: false, crackTimer: 0
+      };
     }
 
     function maintainLayers() {
       const low = Math.max(1, Math.floor((cameraBottom - 500) / LAYER_HEIGHT));
       const high = Math.ceil((cameraBottom + HEIGHT + 500) / LAYER_HEIGHT);
-      for (const index of layers.keys()) if (index !== 0 && (index < low || index > high)) layers.delete(index);
+      for (const index of layers.keys()) {
+        if (index !== 0 && (index < low || index > high)) layers.delete(index);
+      }
       for (let i = low; i <= high; i++) {
         if (layers.has(i)) continue;
         const altitude = i * LAYER_HEIGHT;
         const zone = zoneAt(altitude / PIXELS_PER_METER);
-        const x = Math.random() * (WIDTH - 72);
+        const maxX = Math.max(1, WIDTH - 72);
+        const x = Math.random() * maxX;
         const group = [makePlatform(altitude, x, zone)];
-        // Occasionally add a second foothold.
         if (Math.random() < 0.15) {
-          const secondX = (x + 130 + Math.random() * 100) % (WIDTH - 72);
+          const secondX = (x + 130 + Math.random() * 100) % maxX;
           group.push(makePlatform(altitude, secondX, zone));
         }
         layers.set(i, group);
       }
     }
 
-    function startGame() {
-      if (running) return;
-      running = true; ending = false; endingTime = 0; cameraBottom = 0; maxAltitude = 0; frame = 0;
-      keys.left = false; keys.right = false; particles = []; layers = new Map();
-      Object.assign(player, { x: WIDTH / 2 - 18, altitude: 0, vx: 0, vy: JUMP, facing: 1, power: null, timer: 0 });
-      if (savedGame) {
-        Object.assign(player, savedGame.player);
-        cameraBottom = savedGame.cameraBottom;
-        maxAltitude = savedGame.maxAltitude;
-        layers = new Map(savedGame.layers);
-        frame = savedGame.frame || 0;
-        ending = Boolean(savedGame.ending);
-        endingTime = savedGame.endingTime || 0;
-        savedGame = null;
-      } else {
-        layers.set(0, [{ altitude: 0, x: 0, w: WIDTH, type: 'normal', vx: 0, glitched: false, fake: false, item: null, broken: false, crackTimer: 0 }]);
-      }
+    /* =========================================================
+       GAME START / MENU / BACK
+    ========================================================= */
+    function resetRun() {
+      running = true;
+      cameraBottom = 0;
+      maxAltitude = 0;
+      frame = 0;
+      keys.left = false;
+      keys.right = false;
+      particles = [];
+      layers = new Map();
+      Object.assign(player, {
+        x: WIDTH / 2 - 18,
+        altitude: 0,
+        vx: 0,
+        vy: JUMP,
+        facing: 1,
+        power: null,
+        timer: 0
+      });
+      layers.set(0, [{
+        altitude: 0, x: 0, w: WIDTH, type: 'normal', vx: 0,
+        glitched: false, fake: false, item: null,
+        broken: false, crackTimer: 0
+      }]);
       maintainLayers();
-      heightDisplay.textContent = formatAltitude(maxAltitude);
-      zoneBadge.textContent = zoneAt(player.altitude / PIXELS_PER_METER);
+      heightDisplay.textContent = '0 m';
+      zoneBadge.textContent = 'Ground';
+      updateModeBadge();
+      gameContainer.classList.add('playing');
       overlay.classList.add('hidden');
-      requestAnimationFrame(gameLoop);
+      startGameLoop();
+      saveProgress();
     }
 
-    function screenY(altitude) { return HEIGHT - (altitude - cameraBottom); }
+    function startLevel(index) {
+      if (index < 0 || index >= LEVELS.length || index > getHighestUnlockedIndex()) return;
+      cancelCompletionTimer();
+      selectedLevelIndex = index;
+      gameMode = 'level';
+      startButtonAction = 'level';
+      savedRun = null;
+      continueButton.hidden = true;
+      updateLevels();
+      resetRun();
+    }
+
+    function startInfiniteMode() {
+      cancelCompletionTimer();
+      gameMode = 'infinite';
+      startButtonAction = 'level';
+      savedRun = null;
+      continueButton.hidden = true;
+      updateLevels();
+      resetRun();
+    }
+
+    function resumeSavedRun() {
+      if (!savedRun) return;
+      cancelCompletionTimer();
+      const run = savedRun;
+      savedRun = null;
+      running = true;
+      gameMode = run.gameMode === 'infinite' ? 'infinite' : 'level';
+      selectedLevelIndex = Number.isInteger(run.selectedLevelIndex) ? Math.max(0, Math.min(LEVELS.length - 1, run.selectedLevelIndex)) : selectedLevelIndex;
+      startButtonAction = 'level';
+      Object.assign(player, run.player);
+      cameraBottom = Number(run.cameraBottom) || 0;
+      maxAltitude = Number(run.maxAltitude) || 0;
+      layers = new Map(run.layers);
+      particles = Array.isArray(run.particles) ? run.particles : [];
+      frame = Number(run.frame) || 0;
+      const oldWidth = Number(run.worldWidth) || BASE_WIDTH;
+      scaleWorldCoordinates(oldWidth, WIDTH);
+      const ground = layers.get(0);
+      if (ground && ground.length) { ground[0].x = 0; ground[0].w = WIDTH; }
+      continueButton.hidden = true;
+      gameContainer.classList.add('playing');
+      overlay.classList.add('hidden');
+      updateModeBadge();
+      updateLevels();
+      startGameLoop();
+      saveProgress();
+    }
+
+    function showMenu() {
+      cancelCompletionTimer();
+      if (running) {
+        savedRun = captureCurrentRun();
+        saveProgress();
+      }
+      running = false;
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      keys.left = false;
+      keys.right = false;
+      gameContainer.classList.remove('playing');
+      overlay.classList.remove('hidden');
+      overlayTitle.textContent = 'NightJump';
+      overlayTitle.classList.remove('trophy-title');
+      overlayMessage.innerHTML = 'Choose a level to play, or try Infinite Mode for nonstop climbing.<br>Move with A / D, the arrow keys, or the touch buttons.';
+      startButtonAction = 'level';
+      startButton.textContent = `Play Level ${selectedLevelIndex + 1}`;
+      startButton.hidden = false;
+      continueButton.hidden = !savedRun;
+      saveStatus.textContent = `Trophies earned: ${completedLevels.filter(Boolean).length}/${LEVELS.length}`;
+      updateLevels();
+      draw();
+    }
+
+    backButton.addEventListener('click', showMenu);
+    startButton.addEventListener('click', () => {
+      if (startButtonAction === 'next' && pendingNextLevel !== null) {
+        startLevel(pendingNextLevel);
+      } else if (startButtonAction === 'infinite') {
+        startInfiniteMode();
+      } else if (startButtonAction === 'menu') {
+        showMenu();
+      } else {
+        startLevel(selectedLevelIndex);
+      }
+    });
+    continueButton.addEventListener('click', resumeSavedRun);
+
+    /* =========================================================
+       LEVEL COMPLETION AND TROPHIES
+    ========================================================= */
+    function completeCurrentLevel() {
+      if (!running || gameMode !== 'level') return;
+      running = false;
+      keys.left = false;
+      keys.right = false;
+      completedLevels[selectedLevelIndex] = true;
+      const completedIndex = selectedLevelIndex;
+      const nextIndex = completedIndex + 1;
+      pendingNextLevel = nextIndex < LEVELS.length ? nextIndex : null;
+      updateLevels();
+      overlay.classList.remove('hidden');
+      overlayTitle.textContent = '🏆 TROPHY EARNED!';
+      overlayTitle.classList.add('trophy-title');
+      overlayMessage.textContent = `Amazing! You reached ${LEVELS[completedIndex]}m and completed Level ${completedIndex + 1}.`;
+      saveStatus.textContent = pendingNextLevel !== null
+        ? `Level ${nextIndex + 1} will start automatically. You can also choose any unlocked previous level.`
+        : 'You completed every level! Infinite Mode is ready for you.';
+      startButton.hidden = false;
+      startButtonAction = pendingNextLevel !== null ? 'next' : 'infinite';
+      startButton.textContent = pendingNextLevel !== null ? `Next Level ${nextIndex + 1} →` : 'Play Infinite Mode';
+      continueButton.hidden = true;
+      saveProgress();
+      draw();
+
+      if (pendingNextLevel !== null) {
+        const expectedNext = pendingNextLevel;
+        completionTimer = setTimeout(() => {
+          completionTimer = null;
+          if (pendingNextLevel === expectedNext && !running) startLevel(expectedNext);
+        }, 2600);
+      } else {
+        completionTimer = setTimeout(() => {
+          completionTimer = null;
+          if (!running && startButtonAction === 'infinite') {
+            startInfiniteMode();
+          }
+        }, 2600);
+      }
+    }
+
+    /* =========================================================
+       CAMERA AND PARTICLES
+    ========================================================= */
+    function screenY(altitude) {
+      return HEIGHT - (altitude - cameraBottom);
+    }
 
     function exhaust(color, downward) {
-      for (let i = 0; i < 2; i++) particles.push({ x: player.x + player.w / 2 + (Math.random() - 0.5) * 12, altitude: player.altitude + (downward ? player.h : 0), vx: (Math.random() - 0.5) * 2, vy: (downward ? 1 : -1) * (2 + Math.random() * 3), life: 1, color });
+      for (let i = 0; i < 2; i++) {
+        particles.push({
+          x: player.x + player.w / 2 + (Math.random() - 0.5) * 12,
+          altitude: player.altitude + (downward ? player.h : 0),
+          vx: (Math.random() - 0.5) * 2,
+          vy: (downward ? 1 : -1) * (2 + Math.random() * 3),
+          life: 1,
+          color
+        });
+      }
     }
 
+    /* =========================================================
+       UPDATE GAME
+    ========================================================= */
     function update() {
       frame++;
-      if (ending) { endingTime++; return; }
+      // Keep the same on-screen movement speed in portrait, widescreen and fullscreen.
+      const moveSpeed = 6.2;
       if (keys.left !== keys.right) {
-        player.vx = keys.left ? -6.2 : 6.2;
+        player.vx = keys.left ? -moveSpeed : moveSpeed;
         player.facing = keys.left ? -1 : 1;
-      } else player.vx *= 0.8;
+      } else {
+        player.vx *= 0.8;
+      }
+
       player.x += player.vx;
       if (player.x + player.w < 0) player.x = WIDTH;
       if (player.x > WIDTH) player.x = -player.w;
 
       const previousAltitude = player.altitude;
+
       if (player.power) {
         const inverted = player.power.startsWith('glitched_');
         const rocket = player.power.endsWith('rocket');
         player.vy = (inverted ? -1 : 1) * (rocket ? 26 : 16.5);
         exhaust(rocket ? '#ef233c' : '#ff9f1c', inverted);
         if (--player.timer <= 0) player.power = null;
-      } else player.vy = Math.max(-20, player.vy - GRAVITY);
-      player.altitude += player.vy;
-
-      let landing = null;
-      for (const group of layers.values()) for (const p of group) {
-        if (p.broken) continue;
-        p.x += p.vx;
-        if (p.x < 0 || p.x + p.w > WIDTH) { p.x = Math.max(0, Math.min(WIDTH - p.w, p.x)); p.vx *= -1; }
-        if (p.crackTimer > 0 && --p.crackTimer === 0) { p.broken = true; continue; }
-        if (p.fake) continue;
-        const horizontallyOverlapping = player.x + player.w - 6 > p.x && player.x + 6 < p.x + p.w;
-        if (p.item && p.item !== 'spring' && player.x < p.x + p.itemX + 20 && player.x + player.w > p.x + p.itemX && player.altitude < p.altitude + 24 && player.altitude + player.h > p.altitude) {
-          player.power = (p.glitched ? 'glitched_' : '') + p.item;
-          player.timer = p.item === 'rocket' ? 210 : 150;
-          p.item = null;
-        }
-        if (player.vy < 0 && (!player.power || player.power.startsWith('glitched_')) && horizontallyOverlapping && previousAltitude >= p.altitude && player.altitude <= p.altitude && (!landing || p.altitude > landing.altitude)) landing = p;
+      } else {
+        player.vy = Math.max(-20, player.vy - GRAVITY);
       }
+
+      player.altitude += player.vy;
+      let landing = null;
+
+      for (const group of layers.values()) {
+        for (const p of group) {
+          if (p.broken) continue;
+          p.x += p.vx;
+          if (p.x < 0 || p.x + p.w > WIDTH) {
+            p.x = Math.max(0, Math.min(WIDTH - p.w, p.x));
+            p.vx *= -1;
+          }
+          if (p.crackTimer > 0 && --p.crackTimer === 0) {
+            p.broken = true;
+            continue;
+          }
+          if (p.fake) continue;
+
+          const horizontallyOverlapping = player.x + player.w - 6 > p.x && player.x + 6 < p.x + p.w;
+
+          if (p.item && p.item !== 'spring' &&
+              player.x < p.x + p.itemX + 20 &&
+              player.x + player.w > p.x + p.itemX &&
+              player.altitude < p.altitude + 24 &&
+              player.altitude + player.h > p.altitude) {
+            player.power = (p.glitched ? 'glitched_' : '') + p.item;
+            player.timer = p.item === 'rocket' ? 210 : 150;
+            p.item = null;
+          }
+
+          if (player.vy < 0 && (!player.power || player.power.startsWith('glitched_')) &&
+              horizontallyOverlapping && previousAltitude >= p.altitude &&
+              player.altitude <= p.altitude && (!landing || p.altitude > landing.altitude)) {
+            landing = p;
+          }
+        }
+      }
+
       if (landing) {
         player.altitude = landing.altitude;
         player.power = null;
         player.vy = JUMP;
-        if (landing.item === 'spring' && player.x + player.w > landing.x + landing.itemX && player.x < landing.x + landing.itemX + 20) {
+
+        if (landing.item === 'spring' &&
+            player.x + player.w > landing.x + landing.itemX &&
+            player.x < landing.x + landing.itemX + 20) {
           player.vy = landing.glitched ? -17.5 : 17.5;
           landing.item = null;
-          // An inverted spring sends the player through its platform.
           if (landing.glitched) player.altitude -= 1;
         }
+
         if (!landing.glitched && landing.type.includes('crack') && !landing.crackTimer) {
           if (landing.type === 'insta_crack') landing.broken = true;
           else landing.crackTimer = landing.type === 'slow_crack' ? 55 : 14;
         }
       }
-      // The ground always catches the player, including after an inverted power-up.
-      if (player.altitude < 0) { player.altitude = 0; player.vy = JUMP; player.power = null; }
+
+      if (player.altitude < 0) {
+        player.altitude = 0;
+        player.vy = JUMP;
+        player.power = null;
+      }
+
       maxAltitude = Math.max(maxAltitude, player.altitude / PIXELS_PER_METER);
-      if (maxAltitude >= END_METERS) {
-        ending = true; endingTime = 0; player.power = null;
-        heightDisplay.textContent = formatAltitude(maxAltitude);
-        zoneBadge.textContent = zoneAt(player.altitude / PIXELS_PER_METER);
-        saveProgress();
+      heightDisplay.textContent = formatAltitude(maxAltitude);
+      zoneBadge.textContent = zoneAt(player.altitude / PIXELS_PER_METER);
+
+      if (gameMode === 'level' && maxAltitude >= LEVELS[selectedLevelIndex]) {
+        completeCurrentLevel();
         return;
       }
+
+      // Infinite Mode deliberately has no level cap or automatic ending.
       const targetBottom = Math.max(0, player.altitude - HEIGHT * 0.48);
       cameraBottom = targetBottom;
       maintainLayers();
-      for (const p of particles) { p.x += p.vx; p.altitude += p.vy; p.life -= 0.04; }
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.altitude += p.vy;
+        p.life -= 0.04;
+      }
       particles = particles.filter(p => p.life > 0);
-      heightDisplay.textContent = formatAltitude(maxAltitude);
-      zoneBadge.textContent = zoneAt(player.altitude / PIXELS_PER_METER);
+    }
+
+    /* =========================================================
+       BACKGROUND ART
+    ========================================================= */
+    function drawNightCity() {
+      const isTokyo = currentWorld === 'Tokyo';
+      const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      if (isTokyo) {
+        sky.addColorStop(0, '#050817');
+        sky.addColorStop(0.58, '#101a38');
+        sky.addColorStop(1, '#241b3d');
+      } else {
+        sky.addColorStop(0, '#070b1b');
+        sky.addColorStop(0.58, '#151d3b');
+        sky.addColorStop(1, '#292044');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      ctx.save();
+      ctx.scale(WIDTH / 420, 1);
+      const moonX = isTokyo ? 330 : 90;
+      const moonY = 115;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, 3, moonX, moonY, 65);
+      moonGlow.addColorStop(0, '#d7e7ff55');
+      moonGlow.addColorStop(1, '#d7e7ff00');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e6edff';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = 0; i < 100; i++) {
+        const x = (i * 173 + 29) % 420;
+        const y = (i * 251 + 17) % 430;
+        const twinkle = 0.45 + ((i + Math.floor(frame / 18)) % 5) * 0.1;
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = i % 7 === 0 ? '#ffd58a' : '#ffffff';
+        ctx.fillRect(x, y, i % 9 === 0 ? 2 : 1.4, i % 9 === 0 ? 2 : 1.4);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = isTokyo ? '#111a35' : '#17203b';
+      for (let i = 0; i < 18; i++) {
+        const x = i * 25 - 3;
+        const buildingHeight = 65 + ((i * 53 + (isTokyo ? 19 : 41)) % 125);
+        const width = 22 + (i % 3) * 3;
+        const y = HEIGHT - 30 - buildingHeight;
+        ctx.fillRect(x, y, width, buildingHeight);
+        for (let wy = y + 10; wy < HEIGHT - 38; wy += 15) {
+          for (let wx = x + 5; wx < x + width - 3; wx += 9) {
+            const lit = (i * 7 + Math.floor(wy / 15) * 3 + Math.floor(wx / 9)) % 4;
+            if (lit === 0 || lit === 1) {
+              ctx.fillStyle = lit === 0 ? '#ffc96c' : (isTokyo ? '#62cfff' : '#8aa7ff');
+              ctx.fillRect(wx, wy, 3, 6);
+            }
+          }
+        }
+        ctx.fillStyle = isTokyo ? '#111a35' : '#17203b';
+      }
+
+      const foreground = isTokyo ? '#080f25' : '#0e1730';
+      const blocks = [
+        [0, 565, 58, 120], [51, 525, 48, 160], [96, 585, 52, 100],
+        [145, 540, 60, 145], [202, 575, 50, 110], [248, 530, 58, 155],
+        [303, 570, 54, 115], [353, 535, 72, 150]
+      ];
+      ctx.fillStyle = foreground;
+      for (const [x, y, w, h] of blocks) ctx.fillRect(x, y, w, h);
+      for (let i = 0; i < blocks.length; i++) {
+        const [x, y, w, h] = blocks[i];
+        for (let wy = y + 13; wy < y + h - 8; wy += 19) {
+          for (let wx = x + 8; wx < x + w - 5; wx += 14) {
+            if ((i * 5 + Math.floor(wy / 19) + Math.floor(wx / 14)) % 3 !== 0) {
+              ctx.fillStyle = (i + Math.floor(wy / 19)) % 2 === 0 ? '#ffc76a' : '#53bde9';
+              ctx.fillRect(wx, wy, 5, 8);
+            }
+          }
+        }
+      }
+
+      if (isTokyo) {
+        ctx.fillStyle = '#ef654f';
+        ctx.beginPath();
+        ctx.moveTo(320, HEIGHT - 28);
+        ctx.lineTo(342, HEIGHT - 205);
+        ctx.lineTo(364, HEIGHT - 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f6e5c9';
+        ctx.fillRect(333, HEIGHT - 153, 18, 5);
+        ctx.fillRect(329, HEIGHT - 112, 26, 5);
+        ctx.fillStyle = '#e8f2ff';
+        ctx.fillRect(340, HEIGHT - 225, 4, 20);
+      } else {
+        ctx.fillStyle = '#b8c7df';
+        ctx.fillRect(316, HEIGHT - 155, 7, 125);
+        ctx.fillStyle = '#e9b8a0';
+        ctx.fillRect(306, HEIGHT - 169, 27, 17);
+        ctx.fillStyle = '#d8e5ff';
+        ctx.fillRect(312, HEIGHT - 179, 15, 10);
+        ctx.fillStyle = '#ff6b82';
+        ctx.fillRect(318, HEIGHT - 190, 3, 11);
+      }
+
+      ctx.save();
+      ctx.shadowBlur = 13;
+      ctx.shadowColor = isTokyo ? '#ff398b' : '#688aff';
+      ctx.fillStyle = isTokyo ? '#ff78b0' : '#9bb5ff';
+      ctx.font = 'bold 15px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText(isTokyo ? 'TOKYO' : 'SEOUL', 14, 505);
+      ctx.restore();
+      ctx.fillStyle = '#080b18';
+      ctx.fillRect(0, HEIGHT - 25, 420, 25);
+      ctx.fillStyle = isTokyo ? '#ff477c' : '#648dff';
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(0, HEIGHT - 26, 420, 2);
+      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
     function drawBackground() {
       const zone = zoneAt(player.altitude / PIXELS_PER_METER);
+      if (zone === 'Ground') {
+        drawNightCity();
+        return;
+      }
       const palettes = {
-        'Ground': ['#8ddcff', '#e3f7ff'], 'Beneath The Clouds': ['#71b5ed', '#d8edff'],
-        'Sky': ['#1452a3', '#7bbbf0'], 'Space': ['#080d27', '#281e52'],
-        'The Void': ['#120319', '#390b40']
+        'Beneath The Clouds': ['#243c68', '#8196bc'],
+        'Sky': ['#1452a3', '#7bbbf0'],
+        'Space': ['#080d27', '#281e52'],
+        'The Void': ['#120319', '#390b40'],
+        'The End': ['#09091a', '#281e52']
       };
-      const colors = palettes[zone] || palettes['Space'];
+      const colors = palettes[zone] || palettes.Space;
       const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-      gradient.addColorStop(0, colors[0]); gradient.addColorStop(1, colors[1]);
-      ctx.fillStyle = gradient; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      if (zone === 'Ground' || zone === 'Beneath The Clouds' || zone === 'Sky') {
+      gradient.addColorStop(0, colors[0]);
+      gradient.addColorStop(1, colors[1]);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      if (zone === 'Beneath The Clouds' || zone === 'Sky') {
         ctx.fillStyle = zone === 'Sky' ? '#ffffff55' : '#ffffffaa';
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < Math.max(9, Math.floor(WIDTH / 46)); i++) {
           const x = (i * 137 + 30) % WIDTH;
           const y = ((i * 119 + cameraBottom * 0.25) % (HEIGHT + 100)) - 50;
-          ctx.beginPath(); ctx.ellipse(x, y, 38 + i % 3 * 9, 12, 0, 0, Math.PI * 2); ctx.fill();
-        }
-        if (zone === 'Ground' && cameraBottom < 160) {
-          ctx.fillStyle = '#56a85d'; ctx.fillRect(0, screenY(0), WIDTH, HEIGHT - screenY(0));
+          ctx.beginPath();
+          ctx.ellipse(x, y, 38 + (i % 3) * 9, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
       } else {
         for (let i = 0; i < 80; i++) {
-          const x = (i * 173 + 29) % WIDTH, y = (i * 251 + cameraBottom * 0.08) % HEIGHT;
-          ctx.fillStyle = i % 5 === 0 ? '#ffcd75' : '#ffffffaa'; ctx.fillRect(x, y, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
+          const x = (i * 173 + 29) % WIDTH;
+          const y = (i * 251 + cameraBottom * 0.08) % HEIGHT;
+          ctx.fillStyle = i % 5 === 0 ? '#ffcd75' : '#ffffffaa';
+          ctx.fillRect(x, y, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
         }
         if (zone === 'The Void') {
           for (let i = 0; i < 12; i++) {
             ctx.fillStyle = i % 2 ? '#ff00b833' : '#00ffff33';
-            ctx.fillRect((i * 97 + frame * (i % 3 + 1)) % WIDTH, (i * 67 + Math.floor(frame / 4) * 7) % HEIGHT, 20 + i * 4, 2 + i % 3);
+            ctx.fillRect(
+              (i * 97 + frame * (i % 3 + 1)) % WIDTH,
+              (i * 67 + Math.floor(frame / 4) * 7) % HEIGHT,
+              20 + i * 4,
+              2 + i % 3
+            );
           }
         }
       }
     }
 
+    /* =========================================================
+       DRAW ITEMS, PLATFORMS, PLAYER
+    ========================================================= */
     function drawItem(x, y, item, glitched) {
       ctx.save();
-      if (glitched) ctx.shadowColor = '#ff00ff', ctx.shadowBlur = 10;
+      if (glitched) { ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 10; }
       if (item === 'spring') {
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 2, y); ctx.lineTo(x + 16, y - 5); ctx.lineTo(x + 2, y - 10); ctx.lineTo(x + 16, y - 14); ctx.stroke();
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(x, y - 18, 20, 4);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, y);
+        ctx.lineTo(x + 16, y - 5);
+        ctx.lineTo(x + 2, y - 10);
+        ctx.lineTo(x + 16, y - 14);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x, y - 18, 20, 4);
       } else if (item === 'jetpack') {
-        ctx.fillStyle = '#f97316'; ctx.fillRect(x + 2, y - 20, 7, 18); ctx.fillRect(x + 11, y - 20, 7, 18); ctx.fillStyle = '#334155'; ctx.fillRect(x + 2, y - 14, 16, 4);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(x + 2, y - 20, 7, 18);
+        ctx.fillRect(x + 11, y - 20, 7, 18);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x + 2, y - 14, 16, 4);
       } else {
-        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x + 4, y - 22, 12, 20); ctx.fillStyle = '#ef233c'; ctx.beginPath(); ctx.moveTo(x + 4, y - 22); ctx.lineTo(x + 10, y - 32); ctx.lineTo(x + 16, y - 22); ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(x + 4, y - 22, 12, 20);
+        ctx.fillStyle = '#ef233c';
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y - 22);
+        ctx.lineTo(x + 10, y - 32);
+        ctx.lineTo(x + 16, y - 22);
+        ctx.fill();
       }
       ctx.restore();
     }
 
     function drawPlatforms() {
-      const colors = { normal: '#38b764', slow_move: '#3b82f6', fast_move: '#8b5cf6', slow_crack: '#eab308', fast_crack: '#ef4444', insta_crack: '#f8fafc' };
-      for (const group of layers.values()) for (const p of group) {
-        const y = screenY(p.altitude);
-        if (p.broken || y < -40 || y > HEIGHT + 30) continue;
-        ctx.save();
-        const x = p.x + (p.crackTimer ? (Math.random() - 0.5) * 5 : 0);
-        ctx.fillStyle = p.fake ? '#db4dff' : colors[p.type];
-        if (p.glitched || p.fake) { ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 9; }
-        ctx.beginPath(); ctx.roundRect(x, y, p.w, 15, 6); ctx.fill(); ctx.strokeStyle = '#1a1c2c'; ctx.lineWidth = 2; ctx.stroke();
-        if (p.type.includes('crack')) { ctx.beginPath(); ctx.moveTo(x + 22, y); ctx.lineTo(x + 28, y + 8); ctx.lineTo(x + 23, y + 15); ctx.moveTo(x + 50, y); ctx.lineTo(x + 45, y + 9); ctx.lineTo(x + 52, y + 15); ctx.stroke(); }
-        if (p.fake || p.glitched) { ctx.fillStyle = '#00ffff'; ctx.fillRect(x + 8, y + 5, 12, 2); ctx.fillRect(x + 40, y + 9, 15, 2); }
-        if (p.item) drawItem(x + p.itemX, y, p.item, p.glitched);
-        ctx.restore();
+      const colors = {
+        normal: '#38b764', slow_move: '#3b82f6', fast_move: '#8b5cf6',
+        slow_crack: '#eab308', fast_crack: '#ef4444', insta_crack: '#f8fafc'
+      };
+      for (const group of layers.values()) {
+        for (const p of group) {
+          const y = screenY(p.altitude);
+          if (p.broken || y < -40 || y > HEIGHT + 30) continue;
+          ctx.save();
+          const x = p.x + (p.crackTimer ? (Math.random() - 0.5) * 5 : 0);
+          ctx.fillStyle = p.fake ? '#db4dff' : colors[p.type];
+          if (p.glitched || p.fake) { ctx.shadowColor = '#ff00ff'; ctx.shadowBlur = 9; }
+          ctx.beginPath();
+          ctx.roundRect(x, y, p.w, 15, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#1a1c2c';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (p.type.includes('crack')) {
+            ctx.beginPath();
+            ctx.moveTo(x + 22, y);
+            ctx.lineTo(x + 28, y + 8);
+            ctx.lineTo(x + 23, y + 15);
+            ctx.moveTo(x + 50, y);
+            ctx.lineTo(x + 45, y + 9);
+            ctx.lineTo(x + 52, y + 15);
+            ctx.stroke();
+          }
+          if (p.fake || p.glitched) {
+            ctx.fillStyle = '#00ffff';
+            ctx.fillRect(x + 8, y + 5, 12, 2);
+            ctx.fillRect(x + 40, y + 9, 15, 2);
+          }
+          if (p.item) drawItem(x + p.itemX, y, p.item, p.glitched);
+          ctx.restore();
+        }
       }
     }
 
     function drawPlayerAt(x, y) {
       ctx.save();
-      if (player.power) { ctx.fillStyle = player.power.endsWith('rocket') ? '#ef233c' : '#f97316'; ctx.fillRect(x - 5, y + 8, 8, 22); ctx.fillRect(x + 33, y + 8, 8, 22); }
-      ctx.fillStyle = '#ffcd75'; ctx.strokeStyle = '#1a1c2c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x, y, 36, 34, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#38b764'; ctx.fillRect(x + 2, y + 20, 32, 10);
-      ctx.fillStyle = '#1a1c2c'; const eye = player.facing === 1 ? 6 : -6;
-      ctx.beginPath(); ctx.arc(x + 14 + eye, y + 12, 2.5, 0, Math.PI * 2); ctx.arc(x + 23 + eye, y + 12, 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(x + 6, y + 34, 8, 6); ctx.fillRect(x + 22, y + 34, 8, 6); ctx.restore();
+      if (player.power) {
+        ctx.fillStyle = player.power.endsWith('rocket') ? '#ef233c' : '#f97316';
+        ctx.fillRect(x - 5, y + 8, 8, 22);
+        ctx.fillRect(x + 33, y + 8, 8, 22);
+      }
+      ctx.fillStyle = '#ffcd75';
+      ctx.strokeStyle = '#1a1c2c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, 36, 34, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38b764';
+      ctx.fillRect(x + 2, y + 20, 32, 10);
+      ctx.fillStyle = '#1a1c2c';
+      const eye = player.facing === 1 ? 6 : -6;
+      ctx.beginPath();
+      ctx.arc(x + 14 + eye, y + 12, 2.5, 0, Math.PI * 2);
+      ctx.arc(x + 23 + eye, y + 12, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x + 6, y + 34, 8, 6);
+      ctx.fillRect(x + 22, y + 34, 8, 6);
+      ctx.restore();
     }
 
-    function drawEnding() {
-      ctx.fillStyle = '#09091a'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      const t = endingTime / 60;
-      if (t < 7.5) {
-        const message = t < 2.2 ? 'HOW' : t < 5.2 ? 'YOU HAVE THE PATIENCE TO DO THIS?' : 'THATS IT!';
-        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = 'bold 24px system-ui';
-        if (message.length > 20) { ctx.fillText('YOU HAVE THE PATIENCE', WIDTH / 2, HEIGHT / 2 - 10); ctx.fillText('TO DO THIS?', WIDTH / 2, HEIGHT / 2 + 24); }
-        else ctx.fillText(message, WIDTH / 2, HEIGHT / 2);
-        return;
-      }
-      const gateOpen = Math.min(1, Math.max(0, (t - 8) / 2));
-      const ascent = Math.min(1, Math.max(0, (t - 10) / 3));
-      ctx.fillStyle = '#24213e'; ctx.fillRect(0, 570, WIDTH, 130);
-      ctx.fillStyle = '#ffdc85'; ctx.shadowColor = '#ffcb55'; ctx.shadowBlur = 25;
-      ctx.beginPath(); ctx.roundRect(130, 240, 160, 330, [80, 80, 0, 0]); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = '#57436b'; ctx.fillRect(130, 325, 80 * (1 - gateOpen), 245); ctx.fillRect(210 + 80 * gateOpen, 325, 80 * (1 - gateOpen), 245);
-      ctx.strokeStyle = '#a28eb4'; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(130, 240, 160, 330, [80, 80, 0, 0]); ctx.stroke();
-      drawPlayerAt(192, 525 - ascent * 270);
-      if (t >= 13) {
-        ctx.fillStyle = '#09091a'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = '#ffdc75'; ctx.textAlign = 'center'; ctx.font = 'bold 42px system-ui'; ctx.fillText('YOU WIN!', WIDTH / 2, 210);
-        ctx.fillStyle = '#9b5b27'; ctx.fillRect(150, 370, 120, 75); ctx.fillStyle = '#bd7b35'; ctx.beginPath(); ctx.roundRect(150, 335, 120, 55, [30, 30, 0, 0]); ctx.fill();
-        ctx.strokeStyle = '#f9c74f'; ctx.lineWidth = 6; ctx.strokeRect(150, 370, 120, 75); ctx.fillStyle = '#f9c74f'; ctx.fillRect(200, 375, 20, 25);
-        drawPlayerAt(192, 455);
-      }
-    }
-
+    /* =========================================================
+       RENDER AND LOOP
+    ========================================================= */
     function draw() {
-      if (ending) { drawEnding(); return; }
-      drawBackground(); drawPlatforms();
-      for (const p of particles) { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, screenY(p.altitude), 4, 0, Math.PI * 2); ctx.fill(); }
-      ctx.globalAlpha = 1; drawPlayerAt(player.x, screenY(player.altitude) - player.h);
+      if (!ctx) return;
+      if (canvas.width && canvas.height) {
+        // Always derive the transform from the actual drawable canvas area.
+        // This avoids border offsets and stale scales after fullscreen changes.
+        const rect = canvas.getBoundingClientRect();
+        const scale = rect.height / HEIGHT;
+        const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      }
+      drawBackground();
+      drawPlatforms();
+      for (const p of particles) {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, screenY(p.altitude), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      drawPlayerAt(player.x, screenY(player.altitude) - player.h);
     }
+
+    function startGameLoop() {
+      if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
     function gameLoop() {
+      animationFrameId = null;
       if (!running) return;
       update();
       draw();
-      if (frame % 300 === 0) saveProgress();
-      requestAnimationFrame(gameLoop);
+      if (frame % 180 === 0) saveProgress();
+      if (running) animationFrameId = requestAnimationFrame(gameLoop);
     }
-    drawBackground();
+
+    /* =========================================================
+       INITIALIZE
+    ========================================================= */
+    updateWorldUI();
+    updateLevels();
+    updateDisplayModeUI();
+    updateModeBadge();
+    resizeGameCanvas();
+    draw();
     loadProgress();
   </script>
 </body>
