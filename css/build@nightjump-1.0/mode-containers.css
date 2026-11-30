@@ -1,0 +1,21 @@
+#game-container.widescreen {
+      width: min(1200px, calc(100vw - 20px), calc((100dvh - 20px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+    }
+
+    #game-container.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      /* Let the fixed element stretch exactly between all four viewport edges. */
+      width: auto;
+      height: auto;
+      min-width: 0;
+      min-height: 0;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
