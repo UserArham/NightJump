@@ -1,0 +1,6 @@
+# Netlify rejects deployed filenames containing "#". The repo keeps the
+# "#html" notes folder, so the site is copied into a separate publish
+# directory with that folder removed.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -R index.html css js LICENSE dist/ && find dist -depth -name '*#*' -exec rm -rf {} +"
+  publish = "dist"
