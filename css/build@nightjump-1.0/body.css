@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #090d20;
+      color: white;
+      font-family: system-ui, sans-serif;
+    }
