@@ -1,0 +1,40 @@
+   #game-container {
+      position: relative;
+      width: min(420px, calc(100vw - 20px), calc((100dvh - 20px) * 9 / 16));
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      border: 4px solid #38b764;
+      border-radius: 12px;
+      background: #080d20;
+      box-shadow: 0 12px 35px #0009;
+    }
+
+    #game-container.widescreen {
+      width: min(1200px, calc(100vw - 20px), calc((100dvh - 20px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+    }
+
+    #game-container.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      /* Let the fixed element stretch exactly between all four viewport edges. */
+      width: auto;
+      height: auto;
+      min-width: 0;
+      min-height: 0;
+      max-width: none;
+      max-height: none;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
