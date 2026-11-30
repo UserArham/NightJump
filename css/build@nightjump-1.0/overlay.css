@@ -1,0 +1,31 @@
+#overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 13px;
+      padding: 24px;
+      background: #10162be8;
+      text-align: center;
+    }
+
+    #overlay.hidden { display: none; }
+    #overlay-title { margin: 0; color: #55db83; font-size: clamp(27px, 8vw, 42px); text-shadow: 0 3px #144424; }
+    #overlay-title.trophy-title { color: #ffdc75; text-shadow: 0 3px #704e16; }
+    #overlay-message { max-width: 440px; margin: 0; color: #d8e2ee; line-height: 1.5; font-size: 14px; }
+    #save-status { margin: 0; color: #a9b8cb; line-height: 1.4; font-size: 12px; }
+
+    .overlay-action {
+      min-width: 176px;
+      padding: 11px 22px;
+      border: 0;
+      border-radius: 8px;
+      background: #38b764;
+      color: white;
+      box-shadow: 0 4px #257a42;
+      font: bold 16px system-ui, sans-serif;
+      cursor: pointer;
+    }
