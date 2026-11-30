@@ -1,0 +1,27 @@
+  /* Also include the zone badge. */
+    #hud {
+      position: absolute;
+      inset: 10px 12px auto;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      font-weight: 800;
+    }
+
+    #hud-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+    #height-display, #zone-badge, #mode-badge {
+      padding: 5px 9px;
+      border: 1px solid #ffffff25;
+      border-radius: 20px;
+      background: #090d20dc;
+      color: white;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    #zone-badge { color: #ffcd75; text-align: right; }
+    #mode-badge { color: #a9dfff; 
